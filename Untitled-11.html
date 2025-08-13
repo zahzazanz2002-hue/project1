@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเบิก-คืน PDA</title>
+    <!-- Load Tailwind CSS from CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg">
+        <!-- Navigation Tabs -->
+        <div class="flex justify-center space-x-4 mb-6 border-b border-gray-200">
+            <button id="showDashboardBtn" class="py-2 px-4 text-lg font-medium text-indigo-600 border-b-2 border-indigo-500 hover:text-indigo-600 hover:border-indigo-500 transition-colors duration-200 focus:outline-none">
+                แดชบอร์ด
+            </button>
+            <button id="showBorrowBtn" class="py-2 px-4 text-lg font-medium text-gray-600 border-b-2 border-transparent hover:text-indigo-600 hover:border-indigo-500 transition-colors duration-200 focus:outline-none">
+                เบิก PDA
+            </button>
+            <button id="showReturnBtn" class="py-2 px-4 text-lg font-medium text-gray-600 border-b-2 border-transparent hover:text-indigo-600 hover:border-indigo-500 transition-colors duration-200 focus:outline-none">
+                คืน PDA
+            </button>
+            <button id="showHistoryBtn" class="py-2 px-4 text-lg font-medium text-gray-600 border-b-2 border-transparent hover:text-indigo-600 hover:border-indigo-500 transition-colors duration-200 focus:outline-none">
+                ประวัติ
+            </button>
+            <button id="showManagePdaBtn" class="py-2 px-4 text-lg font-medium text-gray-600 border-b-2 border-transparent hover:text-indigo-600 hover:border-indigo-500 transition-colors duration-200 focus:outline-none">
+                จัดการ PDA
+            </button>
+        </div>
+
+        <!-- Dashboard Section (Initially Visible) -->
+        <div id="dashboard" class="space-y-4">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">แดชบอร์ด</h1>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-blue-100 p-6 rounded-lg text-center shadow-md">
+                    <p class="text-3xl font-bold text-blue-800" id="totalPdas"></p>
+                    <p class="text-lg text-blue-600 mt-2">จำนวน PDA ทั้งหมด</p>
+                </div>
+                <div class="bg-green-100 p-6 rounded-lg text-center shadow-md">
+                    <p class="text-3xl font-bold text-green-800" id="availablePdas"></p>
+                    <p class="text-lg text-green-600 mt-2">พร้อมใช้งาน</p>
+                </div>
+                <div class="bg-red-100 p-6 rounded-lg text-center shadow-md col-span-1 md:col-span-2">
+                    <p class="text-3xl font-bold text-red-800" id="borrowedPdas"></p>
+                    <p class="text-lg text-red-600 mt-2">กำลังใช้งาน</p>
+                </div>
+            </div>
+            
+            <div class="mt-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">สถานะ PDA ล่าสุด</h2>
+                <div id="statusList" class="bg-gray-100 p-4 rounded-lg h-60 overflow-y-auto space-y-2">
+                    <!-- สถานะจะถูกใส่เข้ามาที่นี่โดย JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Borrow App Section (Initially Hidden) -->
+        <div id="borrowApp" class="space-y-4" style="display: none;">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">เบิก PDA</h1>
+            <p id="borrowDateTime" class="text-center text-gray-500 text-sm mb-4"></p>
+            <!-- Input Form -->
+            <div class="space-y-4">
+                <div>
+                    <label for="borrowSerialNumber" class="block text-sm font-medium text-gray-700">หมายเลขซีเรียล</label>
+                    <input type="text" id="borrowSerialNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="borrowName" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้งาน</label>
+                    <input type="text" id="borrowName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="borrowDept" class="block text-sm font-medium text-gray-700">แผนก</label>
+                    <input type="text" id="borrowDept" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="borrowPdaNum" class="block text-sm font-medium text-gray-700">หมายเลข PDA</label>
+                    <input type="text" id="borrowPdaNum" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6">
+                <button id="borrowBtn" class="w-full py-3 px-6 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    เบิก
+                </button>
+            </div>
+        </div>
+
+        <!-- Return App Section (Initially Hidden) -->
+        <div id="returnApp" class="space-y-4" style="display: none;">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">คืน PDA</h1>
+            <p id="returnDateTime" class="text-center text-gray-500 text-sm mb-4"></p>
+            
+            <!-- Input Form -->
+            <div class="space-y-4">
+                <div>
+                    <label for="returnSerialNumber" class="block text-sm font-medium text-gray-700">หมายเลขซีเรียล</label>
+                    <input type="text" id="returnSerialNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="returnName" class="block text-sm font-medium text-gray-700">ชื่อผู้ใช้งาน</label>
+                    <input type="text" id="returnName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="returnDept" class="block text-sm font-medium text-gray-700">แผนก</label>
+                    <input type="text" id="returnDept" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <div>
+                    <label for="returnPdaNum" class="block text-sm font-medium text-gray-700">หมายเลข PDA</label>
+                    <input type="text" id="returnPdaNum" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6">
+                <button id="returnBtn" class="w-full py-3 px-6 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                    คืน
+                </button>
+            </div>
+        </div>
+
+        <!-- History Section (Initially Hidden) -->
+        <div id="historyApp" class="space-y-4" style="display: none;">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">ประวัติการเบิก-คืน</h1>
+            <div class="bg-gray-100 p-4 rounded-lg shadow-inner overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200" id="historyTable">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">วันที่</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">เวลา</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">หมายเลขซีเรียล</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">หมายเลข PDA</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ประเภท</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ผู้ใช้งาน</th>
+                            <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">แผนก</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="historyTableBody">
+                        <!-- History rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Export Section -->
+            <div class="mt-6">
+                <div class="mb-4">
+                    <label for="exportDateInput" class="block text-sm font-medium text-gray-700">เลือกวันที่ที่ต้องการส่งออก</label>
+                    <input type="date" id="exportDateInput" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <button id="exportBtn" class="w-full py-3 px-6 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    ส่งออกเป็น Excel
+                </button>
+            </div>
+        </div>
+
+        <!-- Manage PDA Section (Initially Hidden) -->
+        <div id="managePdaApp" class="space-y-4" style="display: none;">
+            <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">จัดการ PDA</h1>
+            <!-- Input Form -->
+            <div class="space-y-4">
+                <div>
+                    <label for="newPdaNum" class="block text-sm font-medium text-gray-700">เพิ่มหมายเลข PDA ใหม่</label>
+                    <input type="text" id="newPdaNum" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6">
+                <button id="addPdaBtn" class="w-full py-3 px-6 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    เพิ่ม PDA
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript for Logic -->
+    <script>
+        // Get references to HTML elements
+        const showDashboardBtn = document.getElementById('showDashboardBtn');
+        const showBorrowBtn = document.getElementById('showBorrowBtn');
+        const showReturnBtn = document.getElementById('showReturnBtn');
+        const showHistoryBtn = document.getElementById('showHistoryBtn');
+        const showManagePdaBtn = document.getElementById('showManagePdaBtn');
+
+        const dashboard = document.getElementById('dashboard');
+        const borrowApp = document.getElementById('borrowApp');
+        const returnApp = document.getElementById('returnApp');
+        const historyApp = document.getElementById('historyApp');
+        const managePdaApp = document.getElementById('managePdaApp');
+        
+        // Borrow inputs and button
+        const borrowSerialNumberInput = document.getElementById('borrowSerialNumber');
+        const borrowNameInput = document.getElementById('borrowName');
+        const borrowDeptInput = document.getElementById('borrowDept');
+        const borrowPdaNumInput = document.getElementById('borrowPdaNum');
+        const borrowBtn = document.getElementById('borrowBtn');
+
+        // Return inputs and button
+        const returnSerialNumberInput = document.getElementById('returnSerialNumber');
+        const returnNameInput = document.getElementById('returnName');
+        const returnDeptInput = document.getElementById('returnDept');
+        const returnPdaNumInput = document.getElementById('returnPdaNum');
+        const returnBtn = document.getElementById('returnBtn');
+        
+        // Export elements
+        const exportBtn = document.getElementById('exportBtn');
+        const exportDateInput = document.getElementById('exportDateInput');
+
+        // Manage PDA elements
+        const newPdaNumInput = document.getElementById('newPdaNum');
+        const addPdaBtn = document.getElementById('addPdaBtn');
+
+        // Dashboard elements
+        const totalPdasEl = document.getElementById('totalPdas');
+        const availablePdasEl = document.getElementById('availablePdas');
+        const borrowedPdasEl = document.getElementById('borrowedPdas');
+        const statusList = document.getElementById('statusList');
+
+        // Date/Time display elements
+        const borrowDateTimeEl = document.getElementById('borrowDateTime');
+        const returnDateTimeEl = document.getElementById('returnDateTime');
+
+        // History elements
+        const historyTableBody = document.getElementById('historyTableBody');
+
+        // Initialize the log from local storage or as an empty array
+        let pdaLog = JSON.parse(localStorage.getItem('pdaLog')) || [];
+
+        // Function to save the log to local storage
+        function saveToStorage() {
+            localStorage.setItem('pdaLog', JSON.stringify(pdaLog));
+        }
+
+        // Function to display messages in a custom modal
+        function showMessage(title, message) {
+            alert(title + '\n' + message);
+        }
+
+        // Function to clear the input fields
+        function clearFields(type) {
+            if (type === 'borrow') {
+                borrowSerialNumberInput.value = '';
+                borrowNameInput.value = '';
+                borrowDeptInput.value = '';
+                borrowPdaNumInput.value = '';
+            } else if (type === 'return') {
+                returnSerialNumberInput.value = '';
+                returnNameInput.value = '';
+                returnDeptInput.value = '';
+                returnPdaNumInput.value = '';
+            } else if (type === 'manage') {
+                newPdaNumInput.value = '';
+            }
+        }
+
+        // Function to get the latest status for each PDA
+        function getLatestStatus() {
+            const latestStatus = {};
+            // Reversing the array to process latest records first
+            const reversedLog = [...pdaLog].reverse(); 
+            reversedLog.forEach(record => {
+                // Only add the first instance (the most recent) for each PDA
+                if (!latestStatus[record.pdaNum]) {
+                    latestStatus[record.pdaNum] = record;
+                }
+            });
+            return latestStatus;
+        }
+
+        // Function to update the status list on the UI
+        function updateStatusListUI() {
+            // Clear previous entries
+            statusList.innerHTML = '';
+            
+            const latestStatus = getLatestStatus();
+            
+            // Create and append new status items
+            for (const pdaNum in latestStatus) {
+                const record = latestStatus[pdaNum];
+                const item = document.createElement('div');
+                const statusColor = record.status === 'กำลังใช้งาน' ? 'bg-red-200 text-red-800' : 'bg-green-200 text-green-800';
+                item.className = `p-3 rounded-md flex justify-between items-center ${statusColor}`;
+                item.innerHTML = `
+                    <span class="font-medium">PDA: ${record.pdaNum}</span>
+                    <span class="text-sm">สถานะ: ${record.status} | ผู้ใช้งาน: ${record.name || 'ไม่มี'}</span>
+                `;
+                statusList.appendChild(item);
+            }
+        }
+
+        // Function to update the dashboard UI
+        function updateDashboardUI() {
+            const latestStatus = getLatestStatus();
+            const allPdas = Object.keys(latestStatus);
+            let availableCount = 0;
+            let borrowedCount = 0;
+            
+            allPdas.forEach(pdaNum => {
+                if (latestStatus[pdaNum].status === 'ว่าง') {
+                    availableCount++;
+                } else {
+                    borrowedCount++;
+                }
+            });
+
+            totalPdasEl.textContent = allPdas.length;
+            availablePdasEl.textContent = availableCount;
+            borrowedPdasEl.textContent = borrowedCount;
+        }
+
+        // Function to update the date and time display on Borrow and Return pages
+        function updateDateTimeUI() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('th-TH');
+            const timeStr = now.toLocaleTimeString('th-TH');
+            const displayStr = `วันที่: ${dateStr} | เวลา: ${timeStr}`;
+            borrowDateTimeEl.textContent = displayStr;
+            returnDateTimeEl.textContent = displayStr;
+        }
+        
+        // Function to render the history table
+        function renderHistoryTable() {
+            // Clear previous table body
+            historyTableBody.innerHTML = '';
+            
+            // Loop through the pdaLog array and create table rows
+            pdaLog.forEach(record => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                
+                row.innerHTML = `
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.date}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.time}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500 font-medium">${record.serialNumber || 'N/A'}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.pdaNum}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.actionType}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.name || 'N/A'}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">${record.dept || 'N/A'}</td>
+                `;
+                historyTableBody.appendChild(row);
+            });
+        }
+        
+        // Function to export the entire log to a CSV file
+        function exportToExcel() {
+            let recordsToExport = pdaLog;
+            let filename = "pda_history.csv";
+            
+            // Get selected date and convert to Thai locale string format
+            const selectedDateValue = exportDateInput.value;
+            if (selectedDateValue) {
+                const dateObj = new Date(selectedDateValue);
+                const selectedDateString = dateObj.toLocaleDateString('th-TH');
+
+                recordsToExport = pdaLog.filter(record => record.date === selectedDateString);
+                filename = `pda_history_${selectedDateValue}.csv`;
+            }
+
+            // Check if there is any data to export for the selected date
+            if (recordsToExport.length === 0) {
+                showMessage("ไม่พบข้อมูล", `ไม่พบประวัติการเบิก-คืน PDA สำหรับวันที่ ${selectedDateValue ? selectedDateValue : "ทั้งหมด"} ที่จะส่งออก`);
+                return;
+            }
+
+            // Create CSV header and rows
+            const headers = ["วันที่", "เวลา", "หมายเลขซีเรียล", "ชื่อผู้ใช้งาน", "แผนก", "หมายเลข PDA", "ประเภทการดำเนินการ", "สถานะ", "หมายเหตุ"];
+            const csvContent = headers.join(",") + "\n" +
+                recordsToExport.map(record => {
+                    return [
+                        `"${record.date}"`,
+                        `"${record.time}"`,
+                        `"${record.serialNumber || 'N/A'}"`,
+                        `"${record.name || 'N/A'}"`,
+                        `"${record.dept || 'N/A'}"`,
+                        `"${record.pdaNum}"`,
+                        `"${record.actionType}"`,
+                        `"${record.status}"`,
+                        `"${record.note}"`
+                    ].join(",");
+                }).join("\n");
+
+            // Create a Blob with a UTF-8 BOM for proper Excel compatibility with Thai characters
+            const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+
+            // Set the link attributes for download
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            
+            // Append to body, click, and remove
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showMessage("สำเร็จ", "ส่งออกข้อมูลประวัติ PDA เรียบร้อยแล้ว!");
+        }
+
+        // Borrow PDA function
+        function borrowPda() {
+            const serialNumber = borrowSerialNumberInput.value.trim();
+            const name = borrowNameInput.value.trim();
+            const dept = borrowDeptInput.value.trim();
+            const pdaNum = borrowPdaNumInput.value.trim();
+
+            if (!serialNumber || !name || !dept || !pdaNum) {
+                showMessage("ข้อผิดพลาด", "กรุณากรอกข้อมูลให้ครบทุกช่อง");
+                return;
+            }
+
+            // Check if PDA is already borrowed
+            const latestStatus = getLatestStatus();
+            const currentStatus = latestStatus[pdaNum];
+
+            if (currentStatus && currentStatus.status === 'กำลังใช้งาน') {
+                showMessage("ข้อผิดพลาด", `PDA หมายเลข ${pdaNum} ถูกเบิกไปแล้วโดย ${currentStatus.name}`);
+                return;
+            }
+
+            // Create new record
+            const newRecord = {
+                date: new Date().toLocaleDateString('th-TH'),
+                time: new Date().toLocaleTimeString('th-TH'),
+                serialNumber,
+                name,
+                dept,
+                pdaNum,
+                actionType: 'เบิก',
+                status: 'กำลังใช้งาน',
+                note: 'เบิกเพื่อการทำงาน'
+            };
+
+            pdaLog.push(newRecord);
+            saveToStorage();
+            updateStatusListUI();
+            updateDashboardUI();
+            clearFields('borrow');
+            showMessage("สำเร็จ", `การเบิก PDA หมายเลข ${pdaNum} เสร็จสมบูรณ์!`);
+        }
+
+        // Return PDA function
+        function returnPda() {
+            const serialNumber = returnSerialNumberInput.value.trim();
+            const name = returnNameInput.value.trim();
+            const dept = returnDeptInput.value.trim();
+            const pdaNum = returnPdaNumInput.value.trim();
+
+            if (!serialNumber || !name || !dept || !pdaNum) {
+                showMessage("ข้อผิดพลาด", "กรุณากรอกข้อมูลให้ครบทุกช่อง");
+                return;
+            }
+
+            // Check if PDA is available to be returned
+            const latestStatus = getLatestStatus();
+            const currentStatus = latestStatus[pdaNum];
+
+            if (!currentStatus || currentStatus.status === 'ว่าง') {
+                showMessage("ข้อผิดพลาด", `PDA หมายเลข ${pdaNum} ไม่ได้ถูกเบิกไป`);
+                return;
+            }
+
+            // Create new record
+            const newRecord = {
+                date: new Date().toLocaleDateString('th-TH'),
+                time: new Date().toLocaleTimeString('th-TH'),
+                serialNumber,
+                name,
+                dept,
+                pdaNum,
+                actionType: 'คืน',
+                status: 'ว่าง',
+                note: 'คืนตามปกติ'
+            };
+
+            pdaLog.push(newRecord);
+            saveToStorage();
+            updateStatusListUI();
+            updateDashboardUI();
+            clearFields('return');
+            showMessage("สำเร็จ", `การคืน PDA หมายเลข ${pdaNum} เสร็จสมบูรณ์!`);
+        }
+        
+        // Add new PDA function
+        function addPda() {
+            const pdaNum = newPdaNumInput.value.trim();
+            if (!pdaNum) {
+                showMessage("ข้อผิดพลาด", "กรุณากรอกหมายเลข PDA");
+                return;
+            }
+
+            const latestStatus = getLatestStatus();
+            if (latestStatus[pdaNum]) {
+                showMessage("ข้อผิดพลาด", `PDA หมายเลข ${pdaNum} มีอยู่ในระบบแล้ว`);
+                return;
+            }
+            
+            // Create a new log entry for the new PDA
+            const newRecord = {
+                date: new Date().toLocaleDateString('th-TH'),
+                time: new Date().toLocaleTimeString('th-TH'),
+                pdaNum,
+                actionType: 'เพิ่ม', // 'Add' action type
+                status: 'ว่าง',
+                serialNumber: '',
+                name: '',
+                dept: '',
+                note: 'เพิ่มเข้าสู่ระบบ'
+            };
+
+            pdaLog.push(newRecord);
+            saveToStorage();
+            updateDashboardUI();
+            updateStatusListUI();
+            clearFields('manage');
+            showMessage("สำเร็จ", `เพิ่ม PDA หมายเลข ${pdaNum} เข้าสู่ระบบแล้ว`);
+        }
+
+        // Function to toggle views
+        function toggleView(view) {
+            dashboard.style.display = 'none';
+            borrowApp.style.display = 'none';
+            returnApp.style.display = 'none';
+            historyApp.style.display = 'none';
+            managePdaApp.style.display = 'none';
+
+            showDashboardBtn.classList.remove('text-indigo-600', 'border-indigo-500');
+            showBorrowBtn.classList.remove('text-indigo-600', 'border-indigo-500');
+            showReturnBtn.classList.remove('text-indigo-600', 'border-indigo-500');
+            showHistoryBtn.classList.remove('text-indigo-600', 'border-indigo-500');
+            showManagePdaBtn.classList.remove('text-indigo-600', 'border-indigo-500');
+
+            if (view === 'dashboard') {
+                dashboard.style.display = 'block';
+                showDashboardBtn.classList.add('text-indigo-600', 'border-indigo-500');
+                updateDashboardUI();
+                updateStatusListUI();
+            } else if (view === 'borrow') {
+                borrowApp.style.display = 'block';
+                showBorrowBtn.classList.add('text-indigo-600', 'border-indigo-500');
+                updateDateTimeUI();
+            } else if (view === 'return') {
+                returnApp.style.display = 'block';
+                showReturnBtn.classList.add('text-indigo-600', 'border-indigo-500');
+                updateDateTimeUI();
+            } else if (view === 'history') {
+                historyApp.style.display = 'block';
+                showHistoryBtn.classList.add('text-indigo-600', 'border-indigo-500');
+                renderHistoryTable();
+            } else if (view === 'manage') {
+                managePdaApp.style.display = 'block';
+                showManagePdaBtn.classList.add('text-indigo-600', 'border-indigo-500');
+            }
+        }
+
+        // Event listeners for buttons
+        borrowBtn.addEventListener('click', borrowPda);
+        returnBtn.addEventListener('click', returnPda);
+        exportBtn.addEventListener('click', exportToExcel);
+        addPdaBtn.addEventListener('click', addPda);
+
+        showDashboardBtn.addEventListener('click', () => toggleView('dashboard'));
+        showBorrowBtn.addEventListener('click', () => toggleView('borrow'));
+        showReturnBtn.addEventListener('click', () => toggleView('return'));
+        showHistoryBtn.addEventListener('click', () => toggleView('history'));
+        showManagePdaBtn.addEventListener('click', () => toggleView('manage'));
+        
+        // Initial UI update on page load
+        toggleView('dashboard');
+    </script>
+</body>
+</html>
